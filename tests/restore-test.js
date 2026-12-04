@@ -1,0 +1,21 @@
+'use strict';
+// Sauvegarde puis RESTAURATION réelle : perte volontaire de données, arrêt, restauration, redémarrage, vérification.
+const {spawn,spawnSync}=require('node:child_process'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'lx-rs-')),DBF=path.join(dir,'data/littopia.db'),P=3096,B='http://127.0.0.1:'+P,PIN='Restore-Test-1';
+const env={...process.env,PORT:P,DB_FILE:DBF,ADMIN_PIN:PIN,EXPERT_PIN:'Expert-Test-1',BACKUP_DIR:path.join(dir,'bk')};delete env.CLOCK_SPEED;
+const up=async()=>{const s=spawn('node',[path.join(__dirname,'../backend/server.js')],{env,stdio:'ignore'});for(let i=0;i<50;i++){try{await fetch(B+'/api/me');return s;}catch{await new Promise(r=>setTimeout(r,100));}}throw new Error('serveur non démarré');};
+const api=async(m,p,b,h={})=>{const r=await fetch(B+p,{method:m,headers:{'content-type':'application/json',...h},body:b?JSON.stringify(b):undefined});return{s:r.status,j:await r.json()};};
+const adm={'x-admin-pin':PIN},sh=(f,a)=>spawnSync('node',[path.join(__dirname,'../backend',f),...a],{env,encoding:'utf8'});
+(async()=>{let srv=await up(),ok=0;const T=(n,c)=>{ok++;console.log('PASS',n,c||'');};
+ const code=(await api('POST','/api/admin/sessions',null,adm)).j.code;const tk=[];
+ for(const n of['Un','Deux'])tk.push((await api('POST','/api/join',{code,prenom:n,nom:'Test'})).j);
+ const b=sh('backup.js',['avant']);assert.equal(b.status,0);const file=b.stdout.trim().split(': ').pop();T('sauvegarde pendant l\'activité',path.basename(file));
+ await api('POST','/api/join',{code,prenom:'Trois',nom:'Test'});assert.equal((await api('GET','/api/admin/sessions/'+code,null,adm)).j.participants.length,3);
+ srv.kill();await new Promise(r=>setTimeout(r,500));
+ fs.writeFileSync(path.join(dir,'faux.db'),'ceci n\'est pas une base');const bad=sh('restore.js',[path.join(dir,'faux.db')]);assert.equal(bad.status,1);T('sauvegarde corrompue refusée, base intacte');
+ const r=sh('restore.js',[file]);assert.equal(r.status,0);T('restauration exécutée',r.stdout.trim().split('\n')[0]);
+ assert.ok(fs.readdirSync(path.join(dir,'data')).some(x=>x.startsWith('avant-restauration-')));T('ancienne base conservée à part');
+ srv=await up();const v=(await api('GET','/api/admin/sessions/'+code,null,adm)).j;assert.equal(v.participants.length,2);T('après redémarrage : 2 participants (le 3e, postérieur à la sauvegarde, a disparu)');
+ assert.equal((await api('GET','/api/me',null,{authorization:'Bearer '+tk[0].token})).j.card.id,tk[0].card.id);T('les jetons et cartes d\'avant la sauvegarde fonctionnent');
+ assert.equal((await api('POST','/api/join',{code,prenom:'Quatre',nom:'Test'})).s,201);T('la base restaurée accepte de nouvelles inscriptions');
+ srv.kill();console.log(ok+' contrôles réussis');})().catch(e=>{console.log('FAIL',e.message);process.exit(1);});

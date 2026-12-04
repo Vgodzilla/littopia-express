@@ -1,0 +1,15 @@
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+data/
+backups/
+certs/
+.env
+.env.*
+!deploy/env.example
+tests/captures/
+tests/*.log
+__pycache__/
+*.pyc
+site/

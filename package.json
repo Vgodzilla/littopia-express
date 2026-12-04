@@ -1,0 +1,12 @@
+{
+  "name": "littopia-express",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LITTOPIA EXPRESS – Dunkerque 2045 : jeu pédagogique de négociation territoriale (Node.js 22 + SQLite)",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node backend/server.js",
+    "test": "node tests/test.js && node tests/crash-test.js && node tests/restore-test.js && node tests/tls-test.js && node tests/prod-guard-test.js"
+  },
+  "license": "UNLICENSED"
+}

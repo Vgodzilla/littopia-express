@@ -1,0 +1,14 @@
+[Unit]
+Description=LITTOPIA EXPRESS (Node.js)
+After=network.target
+[Service]
+User=littopia
+WorkingDirectory=/opt/littopia/backend
+EnvironmentFile=/etc/littopia/env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/littopia/data /opt/littopia/backups
+[Install]
+WantedBy=multi-user.target

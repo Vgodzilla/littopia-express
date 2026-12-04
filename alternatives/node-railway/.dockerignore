@@ -1,0 +1,14 @@
+.git
+.github
+tests
+tools
+docs
+assets
+deploy
+*.md
+*.db
+*.db-*
+data
+backups
+certs
+.env

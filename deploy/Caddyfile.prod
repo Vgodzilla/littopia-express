@@ -1,0 +1,14 @@
+# Configuration B – serveur public. NON VALIDÉE ici : `caddy validate --config /etc/caddy/Caddyfile`.
+# Variables (fichier /etc/default/caddy ou unité systemd) : LX_DOMAIN=jeu.exemple.fr  LX_EMAIL=contact@exemple.fr
+{
+	email {$LX_EMAIL}
+}
+{$LX_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:3000
+}
+# Certificat Let's Encrypt obtenu et renouvelé automatiquement ; redirection HTTP→HTTPS automatique.

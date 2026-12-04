@@ -1,0 +1,20 @@
+# Configuration A – test local en Wi-Fi. NON VALIDÉE ici (Caddy indisponible) : lancez d'abord `caddy validate --config Caddyfile.local`.
+# Variable : LX_HOST = adresse IP locale de l'ordinateur qui héberge (ex. 192.168.1.50) ou nom (littopia.local).
+{
+	local_certs
+}
+{$LX_HOST} {
+	tls internal
+	encode zstd gzip
+	header -Server
+	# Aide : l'autorité de certification locale est téléchargeable sur https://{$LX_HOST}/ca.crt (Linux ; adapter le chemin sous macOS/Windows)
+	handle /ca.crt {
+		root * {$HOME}/.local/share/caddy/pki/authorities/local
+		rewrite * /root.crt
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}
+# Caddy redirige automatiquement http://{$LX_HOST} vers https://{$LX_HOST}.
