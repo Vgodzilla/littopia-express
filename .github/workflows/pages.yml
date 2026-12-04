@@ -9,7 +9,9 @@ concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: ${{ steps.d.outputs.page_url }} }
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/build_site.py https://zbnogopvqiwvkjszwhsz.supabase.co
